@@ -8,7 +8,6 @@ namespace Pins
     constexpr uint8_t PAN_SERVO = 18;
     constexpr uint8_t TILT_SERVO = 19;
     constexpr uint8_t LAMP = 27;
-    constexpr uint8_t ARM_SWITCH = 32;
     constexpr uint8_t LIGHT_SENSOR = 34;
     constexpr uint8_t RTC_SDA = 21;
     constexpr uint8_t RTC_SCL = 22;
@@ -31,7 +30,6 @@ RTC_DS1307 rtc;
 
 enum class State : uint8_t
 {
-    DISARMED,
     READY,
     POSITIONING,
     FADING,
@@ -50,8 +48,6 @@ const __FlashStringHelper *stateName(State value)
 {
     switch (value)
     {
-    case State::DISARMED:
-        return F("DISARMED");
     case State::READY:
         return F("READY");
     case State::POSITIONING:
@@ -79,12 +75,6 @@ void setState(State next)
     Serial.println(stateName(state));
 }
 
-bool isArmed()
-{
-    // INPUT_PULLUP makes the grounded switch position read LOW.
-    return digitalRead(Pins::ARM_SWITCH) == LOW;
-}
-
 void setLamp(uint8_t brightness)
 {
     lampBrightness = brightness;
@@ -101,17 +91,11 @@ void stopWakeSequence()
         return;
     }
 
-    setState(isArmed() ? State::READY : State::DISARMED);
+    setState(State::READY);
 }
 
 void startWakeSequence()
 {
-    if (!isArmed())
-    {
-        Serial.println(F("[Wake] Ignored: switch is disarmed."));
-        return;
-    }
-
     if (state == State::FAULT)
     {
         Serial.println(F("[Wake] Ignored: system is in FAULT."));
@@ -183,8 +167,6 @@ void printStatus()
 {
     Serial.print(F("[Status] state="));
     Serial.print(stateName(state));
-    Serial.print(F(" switch="));
-    Serial.print(isArmed() ? F("ARMED") : F("DISARMED"));
     Serial.print(F(" pan="));
     Serial.print(currentPan);
     Serial.print(F(" tilt="));
@@ -287,7 +269,6 @@ void setup()
 {
     Serial.begin(9600);
 
-    pinMode(Pins::ARM_SWITCH, INPUT_PULLUP);
     pinMode(Pins::LAMP, OUTPUT);
     setLamp(0);
 
@@ -314,7 +295,7 @@ void setup()
         panServo.write(currentPan);
         tiltServo.write(currentTilt);
 
-        setState(isArmed() ? State::READY : State::DISARMED);
+        setState(State::READY);
     }
 
     printHelp();
@@ -324,18 +305,6 @@ void setup()
 void loop()
 {
     handleSerial();
-
-    if (state != State::FAULT)
-    {
-        if (!isArmed() && state != State::DISARMED)
-        {
-            stopWakeSequence();
-        }
-        else if (isArmed() && state == State::DISARMED)
-        {
-            setState(State::READY);
-        }
-    }
 
     if (state == State::POSITIONING)
     {
