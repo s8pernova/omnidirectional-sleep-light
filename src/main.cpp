@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <ESP32Servo.h>
 #include <RTClib.h>
+#include <Wire.h>
 
 namespace Pins
 {
@@ -9,6 +10,8 @@ namespace Pins
     constexpr uint8_t LAMP = 27;
     constexpr uint8_t ARM_SWITCH = 32;
     constexpr uint8_t LIGHT_SENSOR = 34;
+    constexpr uint8_t RTC_SDA = 21;
+    constexpr uint8_t RTC_SCL = 22;
 } // namespace Pins
 
 namespace Motion
@@ -214,6 +217,36 @@ void printHelp()
     Serial.println(F("  h  print this help"));
 }
 
+void scanI2cBus()
+{
+    uint8_t deviceCount = 0;
+
+    Serial.print(F("[I2C] Scanning SDA="));
+    Serial.print(Pins::RTC_SDA);
+    Serial.print(F(" SCL="));
+    Serial.println(Pins::RTC_SCL);
+
+    for (uint8_t address = 1; address < 127; ++address)
+    {
+        Wire.beginTransmission(address);
+        if (Wire.endTransmission() == 0)
+        {
+            Serial.print(F("[I2C] Found device at 0x"));
+            if (address < 0x10)
+            {
+                Serial.print('0');
+            }
+            Serial.println(address, HEX);
+            ++deviceCount;
+        }
+    }
+
+    if (deviceCount == 0)
+    {
+        Serial.println(F("[I2C] No devices found."));
+    }
+}
+
 void handleSerial()
 {
     while (Serial.available() > 0)
@@ -259,6 +292,9 @@ void setup()
     setLamp(0);
 
     Serial.println(F("\nOmnidirectional Sleep Light"));
+
+    Wire.begin(Pins::RTC_SDA, Pins::RTC_SCL);
+    scanI2cBus();
 
     if (!rtc.begin())
     {
