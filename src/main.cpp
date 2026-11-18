@@ -199,14 +199,18 @@ void printHelp()
     Serial.println(F("  h  print this help"));
 }
 
-void scanI2cBus()
+uint8_t scanI2cBus(uint8_t sdaPin, uint8_t sclPin)
 {
     uint8_t deviceCount = 0;
 
     Serial.print(F("[I2C] Scanning SDA="));
-    Serial.print(Pins::RTC_SDA);
+    Serial.print(sdaPin);
     Serial.print(F(" SCL="));
-    Serial.println(Pins::RTC_SCL);
+    Serial.println(sclPin);
+    Serial.print(F("[I2C] Idle levels: SDA="));
+    Serial.print(digitalRead(sdaPin) == HIGH ? F("HIGH") : F("LOW"));
+    Serial.print(F(" SCL="));
+    Serial.println(digitalRead(sclPin) == HIGH ? F("HIGH") : F("LOW"));
 
     for (uint8_t address = 1; address < 127; ++address)
     {
@@ -227,6 +231,8 @@ void scanI2cBus()
     {
         Serial.println(F("[I2C] No devices found."));
     }
+
+    return deviceCount;
 }
 
 void handleSerial()
@@ -275,7 +281,20 @@ void setup()
     Serial.println(F("\nOmnidirectional Sleep Light"));
 
     Wire.begin(Pins::RTC_SDA, Pins::RTC_SCL);
-    scanI2cBus();
+    if (scanI2cBus(Pins::RTC_SDA, Pins::RTC_SCL) == 0)
+    {
+        Serial.println(F("[I2C] Checking for swapped SDA/SCL wires..."));
+        Wire.end();
+        Wire.begin(Pins::RTC_SCL, Pins::RTC_SDA);
+        const uint8_t swappedDeviceCount = scanI2cBus(Pins::RTC_SCL, Pins::RTC_SDA);
+        Wire.end();
+        Wire.begin(Pins::RTC_SDA, Pins::RTC_SCL);
+
+        if (swappedDeviceCount > 0)
+        {
+            Serial.println(F("[I2C] Devices responded with SDA/SCL swapped; power off and swap the wires."));
+        }
+    }
 
     if (!rtc.begin())
     {
