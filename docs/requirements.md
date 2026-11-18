@@ -38,7 +38,7 @@
 | The lamp shall use an external supply and a logic-level switching device rated for the lamp's voltage and current.                     |
 | The ESP32, servos, sensors, RTC, and lamp-control circuit shall share a common low-voltage ground.                                     |
 | Every signal connected to an ESP32 GPIO shall remain within 3.3 V logic limits.                                                        |
-| A 5 V DS1307 module shall use a verified 3.3 V-safe I2C interface or a bidirectional level shifter.                                    |
+| The DS3231 RTC module shall use a 3.3 V supply and 3.3 V I2C logic levels.                                                            |
 | The support, joints, and wiring shall tolerate full permitted motion without slipping, collision, pinching, or wire strain.            |
 | The device shall use an enclosed, listed low-voltage wall adapter and contain no exposed mains wiring.                                 |
 | The completed device shall comply with applicable Virginia Tech housing and fire-safety rules before unattended dorm use.              |

@@ -7,7 +7,7 @@ A quiet, directional wake light for people who share a room. At a scheduled time
 
 ## How it Works
 
-1. A DS1307 real time clock (RTC) keeps track of the time.
+1. A DS3231 real time clock (RTC) keeps track of the time.
 2. At the configured alarm time, an ESP32 moves the lamp to stored pan and tilt angles.
 3. The ESP32 gradually increases the lamp brightness through a MOSFET power switch.
 4. A photoresistor measures ambient or lamp output for diagnostics.

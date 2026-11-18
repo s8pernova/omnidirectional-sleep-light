@@ -26,7 +26,7 @@ constexpr unsigned long FADE_DURATION_MS = 5000;
 
 Servo panServo;
 Servo tiltServo;
-RTC_DS1307 rtc;
+RTC_DS3231 rtc;
 
 enum class State : uint8_t
 {
@@ -279,12 +279,12 @@ void setup()
 
     if (!rtc.begin())
     {
-        Serial.println(F("[Fault] DS1307 was not detected."));
+        Serial.println(F("[Fault] DS3231 was not detected."));
         setState(State::FAULT);
     }
-    else if (!rtc.isrunning())
+    else if (rtc.lostPower())
     {
-        Serial.println(F("[Fault] DS1307 clock is not running."));
+        Serial.println(F("[Fault] DS3231 lost power and its time is invalid."));
         setState(State::FAULT);
     }
     else
